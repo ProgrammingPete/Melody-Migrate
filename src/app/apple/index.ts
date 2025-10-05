@@ -60,10 +60,12 @@ export class AppleMusicAPI implements BaseProvider {
     LogIn = async (): Promise<Boolean> => {
         let success = false;
         // @ts-ignore
-        // await this.instance?.unauthorize(); Uncomment this when ready to deploy
-        // @ts-ignore
         await this.instance?.authorize().then((token: any) => {
             this.musicKitToken = token;
+            // Save token to localStorage for persistence
+            if (token) {
+                localStorage.setItem('apple-music-user-token', token);
+            }
             success = true;
         });
 
@@ -79,6 +81,9 @@ export class AppleMusicAPI implements BaseProvider {
     public async LogOut(): Promise<void> {
         // @ts-ignore
         await this.instance?.unauthorize();
+        // Clear stored token
+        localStorage.removeItem('apple-music-user-token');
+        this.musicKitToken = null;
     }
 
     /**
@@ -366,6 +371,41 @@ export class AppleMusicAPI implements BaseProvider {
 
         // Wait for all playlists to be created
         await Promise.all(playlistPromises);
+    };
+
+    TransferPlaylistsToAmazonMusic = async (
+        destination: BaseProvider,
+        playlists: any[],
+        updateTransferState: (playlistName: string, state: TRANSFER_STATE) => void,
+    ): Promise<void> => {
+        for (const playlist of playlists) {
+            try {
+                const playlistName = playlist.id === "library" ? "Apple Music Library" : playlist.attributes?.name ?? "";
+                updateTransferState(playlistName, "TRANSFERRING");
+
+                const tracks = await this.GetSongsFromPlaylist(playlist.id);
+                const amazonTrackIds: string[] = [];
+
+                for (const track of tracks) {
+                    const isExplicit = track.attributes?.contentRating === "explicit";
+                    const songId = await destination.SearchForSong(
+                        track.attributes?.name ?? "",
+                        track.attributes?.artistName ?? "",
+                        track.attributes?.albumName ?? "",
+                        isExplicit
+                    );
+                    if (songId) amazonTrackIds.push(songId);
+                }
+
+                const description = playlist.id === "library" ? "Apple Music Library" : playlist.attributes?.description?.standard ?? "";
+                await destination.CreatePlaylist(playlistName, amazonTrackIds, description);
+                updateTransferState(playlistName, "COMPLETE");
+            } catch (error) {
+                const playlistName = playlist.id === "library" ? "Apple Music Library" : playlist.attributes?.name ?? "";
+                console.error(`Failed to transfer playlist ${playlistName}:`, error);
+                updateTransferState(playlistName, "FAILED");
+            }
+        }
     };
 
     /**

@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { AppleMusicAPI } from "./apple";
+import AmazonMusicAPI from "./amazon-music";
 import SpotifySDK from "./spotify";
 import Playlists from "./components/playlists";
 import { BaseProvider } from "./types/sources";
@@ -26,23 +27,38 @@ function Home() {
     const [playlistsToTransferToDestination, setPlaylistsToTransferToDestination] = useState<any[]>([]);
     const [playlistsToTransferToSource, setPlaylistsToTransferToSource] = useState<any[]>([]);
 
-    // Fetch the Apple Music MusicKit instance on initial page load
-    // TODO: Whenever the user refreshes the browser, the user music token is lost
-    // and the user needs to reauthenticate. This is a bug that needs to be fixed.
-    // Currently throws a 403 error when trying to fetch the user's library
     useEffect(() => {
-
-        // @ts-ignore
-        window.MusicKit?.configure({
-            developerToken: process.env.NEXT_PUBLIC_APPLE_DEVELOPER_TOKEN ?? "",
-            icon: "https://raw.githubusercontent.com/Musish/Musish/assets/misc/authIcon.png",
-        });
-
-        // @ts-ignore
-        const musicKit = new AppleMusicAPI(window.MusicKit?.getInstance());
         const spotifySDK = new SpotifySDK(SpotifySDK.CreateSDK());
+        const amazonMusic = new AmazonMusicAPI();
+        const providers: BaseProvider[] = [spotifySDK, amazonMusic];
 
-        setProviders([spotifySDK, musicKit]);
+        // Only add Apple Music if developer token is provided
+        const appleToken = process.env.NEXT_PUBLIC_APPLE_DEVELOPER_TOKEN;
+        if (appleToken && appleToken !== "your_apple_developer_token") {
+            try {
+                // @ts-ignore
+                window.MusicKit?.configure({
+                    developerToken: appleToken,
+                    icon: "https://raw.githubusercontent.com/Musish/Musish/assets/misc/authIcon.png",
+                });
+
+                // @ts-ignore
+                const musicKitInstance = window.MusicKit?.getInstance();
+                
+                // Restore saved user token if available
+                const savedToken = localStorage.getItem('apple-music-user-token');
+                if (savedToken && musicKitInstance) {
+                    musicKitInstance.musicUserToken = savedToken;
+                }
+
+                const musicKit = new AppleMusicAPI(musicKitInstance);
+                providers.push(musicKit);
+            } catch (error) {
+                console.warn("Apple Music initialization failed:", error);
+            }
+        }
+
+        setProviders(providers);
     }, []);
 
     /**

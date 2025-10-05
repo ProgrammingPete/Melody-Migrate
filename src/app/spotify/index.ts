@@ -211,4 +211,30 @@ export default class SpotifySDK implements BaseProvider {
         // Wait for all playlists to be created
         await Promise.all(playlistPromises);
     };
+
+    TransferPlaylistsToAmazonMusic = async (
+        destination: BaseProvider,
+        playlists: any[],
+        updateTransferState: (playlistName: string, state: TRANSFER_STATE) => void,
+    ): Promise<void> => {
+        for (const playlist of playlists) {
+            try {
+                updateTransferState(playlist.name, "TRANSFERRING");
+
+                const tracks: Track[] = await this.GetSongsFromPlaylist(playlist.id);
+                const amazonTrackIds: string[] = [];
+
+                for (const track of tracks) {
+                    const songId = await destination.SearchForSong(track.name, track.artists[0].name, track.album.name, track.explicit);
+                    if (songId) amazonTrackIds.push(songId);
+                }
+
+                await destination.CreatePlaylist(playlist.name, amazonTrackIds, playlist.description || "");
+                updateTransferState(playlist.name, "COMPLETE");
+            } catch (error) {
+                console.error(`Failed to transfer playlist ${playlist.name}:`, error);
+                updateTransferState(playlist.name, "FAILED");
+            }
+        }
+    };
 }

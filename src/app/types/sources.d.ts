@@ -7,7 +7,9 @@ export interface BaseProvider {
     GetPlaylistName: (playlist: any) => string;
     TransferPlaylistsToSpotify(destination: BaseProvider, playlists: any[], updateTransferState: (playlistName: string, state: TRANSFER_STATE) => void): Promise<void>;
     TransferPlaylistsToAppleMusic(destination: BaseProvider, playlists: any[], updateTransferState: (playlistName: string, state: TRANSFER_STATE) => void): Promise<void>;
+    TransferPlaylistsToAmazonMusic(destination: BaseProvider, playlists: any[], updateTransferState: (playlistName: string, state: TRANSFER_STATE) => void): Promise<void>;
     SearchForSong(songTitle: string, artist: string, albumTitle: string, explicit: boolean): Promise<string>;
+    SearchForSong(songTitle: string, artist: string, albumTitle: string): Promise<string>;
     CreatePlaylist(name: string, tracks: string[], description?: string): Promise<string>;
 }
 

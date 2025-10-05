@@ -32,6 +32,8 @@ jobs:
       NEXT_PUBLIC_APPLE_DEVELOPER_TOKEN: ${{ secrets.NEXT_PUBLIC_APPLE_DEVELOPER_TOKEN }}
       NEXT_PUBLIC_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_CLIENT_ID }}
       NEXT_PUBLIC_REDIRECT_URI: ${{ secrets.NEXT_PUBLIC_REDIRECT_URI }}
+      AMAZON_MUSIC_API_URL: ${{ secrets.AMAZON_MUSIC_API_URL }}
+      AMAZON_MUSIC_TOKEN: ${{ secrets.AMAZON_MUSIC_API_URL }}
 
     steps:
       - name: Checkout
