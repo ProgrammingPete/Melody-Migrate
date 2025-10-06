@@ -1,8 +1,8 @@
 // Simple Node.js test for Amazon Music API
 const fetch = require('node-fetch');
 
-const API_URL = 'http://127.0.0.1:8000';
-const TOKEN = 'test_token_123';
+const API_URL = 'https://amazon-music-api.vercel.app';
+const TOKEN = 'your_amazon_music_token_here'; // Get from https://amazon-music-api.vercel.app/login
 
 async function testAPI() {
     console.log('🎵 Testing Amazon Music Mock API...\n');
